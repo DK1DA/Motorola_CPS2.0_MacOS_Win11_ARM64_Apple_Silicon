@@ -2,6 +2,8 @@
 
 How to run **MOTOTRBO CPS 2.0** in a **Windows 11 ARM** virtual machine under **Parallels Desktop** on an Apple Silicon Mac, and actually get it to talk to a **Motorola R7** over its USB programming cable.
 
+> While this has been developed using a Motorola R7, it should work with any devices connected using a compatible cable and the CPS 2.0.
+
 **Short version:** Motorola's USB "driver" for MOTOTRBO radios is only an INF file. It binds Microsoft's built-in RNDIS (USB networking) driver to Motorola's USB IDs, and it only has x86/x64 sections. Windows on ARM ships the same Microsoft RNDIS driver. An ARM64 copy of the INF, installed with Windows test signing enabled, makes the radio show up as `MOTOTRBO Radio` and CPS reads it normally.
 
 > **Disclaimer:** This is an unofficial community workaround. It is not supported by or affiliated with Motorola Solutions. You need a legitimately licensed copy of CPS 2.0. Always read and **save a backup of the codeplug** before writing anything. Firmware updates through this setup are untested; don't do them here.
