@@ -1,0 +1,49 @@
+; ARM64 INF for MOTOTRBO radios (R7 etc.)
+; Binds the in-box Microsoft RNDIS miniport (netrndis.inf / usbrndis6) to Motorola USB IDs,
+; same as Motorola's mototrbo.inf, which only ships x86/x64 sections. No driver binaries included.
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = Net
+ClassGUID   = {4d36e972-e325-11ce-bfc1-08002be10318}
+Provider    = %Prov%
+DriverVer   = 12/11/2026,1.0.0.0
+CatalogFile = mototrbo_arm64.cat
+PnpLockdown = 1
+
+[Manufacturer]
+%Mfg% = MotoTrbo,NTarm64
+
+[MotoTrbo.NTarm64]
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_1020
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_1021
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_1022
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_1023
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_1024
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_1025
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_1026
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_1027
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_1028
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_1029
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_102A
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_102B
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_102C
+%Radio%     = MotoRndis, USB\VID_0CAD&PID_102D
+
+[MotoRndis]
+Characteristics    = 0x84   ; NCF_PHYSICAL + NCF_HAS_UI
+BusType            = 15
+include            = netrndis.inf
+needs              = usbrndis6.ndi
+*IfType            = 6
+*MediaType         = 0
+*PhysicalMediaType = 0
+
+[MotoRndis.Services]
+include = netrndis.inf
+needs   = usbrndis6.ndi.Services
+
+[Strings]
+Prov  = "Local ARM64 INF"
+Mfg   = "MOTOTRBO (ARM64)"
+Radio = "MOTOTRBO Radio"
