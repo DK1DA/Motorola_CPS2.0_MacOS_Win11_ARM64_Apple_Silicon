@@ -112,7 +112,7 @@ Getting Windows to accept it:
 | Same, after `bcdedit /set testsigning on` but **before rebooting** | Failed: "The publisher of an Authenticode(tm) signed catalog has not yet been established as trusted." |
 | Same, after reboot (test mode active) | Works: Package added as `oem12.inf` and bound to `USB\VID_0CAD&PID_1022` |
 
-The catalog is created with PowerShell's built-in `New-FileCatalog` and signed with `Set-AuthenticodeSignature`, so you don't need the Windows Driver Kit (`Inf2Cat`, `signtool`). Parallels' EFI Secure Boot was enabled in this VM and did not block test signing.
+The catalog is created with PowerShell's built-in `New-FileCatalog` and signed with `Set-AuthenticodeSignature`, so you don't need the Windows Driver Kit (`Inf2Cat`, `signtool`). With Secure Boot on, `bcdedit /set testsigning on` failed. Secure Boot had to be disabled with the Parallels boot flag `vm.efi.secureboot=0` (VM Configuration > Hardware > Boot Order > Advanced > Boot flags). Confusingly, `prlctl list -i` keeps reporting `EFI Secure boot: on` because it shows the configuration window setting, not the effective one.
 
 ## Last hurdle: Parallels USB assignment
 
@@ -129,9 +129,17 @@ Class        : Net
 
 `ipconfig` showed the radio adapter with DHCP server `192.168.10.1`, CPS detected the radio and read the codeplug.
 
+## Back to normal security
+
+Test mode and disabled Secure Boot are only needed to get the package into the driver store. Afterwards I reverted both, in this order:
+
+1. `bcdedit /set testsigning off`, reboot: the radio still binds as `MOTOTRBO Radio` and CPS reads it.
+2. Removed the `vm.efi.secureboot=0` boot flag, so Secure Boot is on again: still detected and read correctly.
+
+This makes sense: the signature of the driver *package* is checked when it is installed, while the code that loads at runtime (`rndismp6.sys`) is Microsoft's own, properly signed driver. The remaining risk is that Windows re-installs the device (for example on a new USB port) and checks the package again. In that case you need the temporary test mode once more.
+
 ## Things I'd still like to verify
 
-- Can test signing be switched off again once the driver is installed? (The loaded binary `rndismp6.sys` is Microsoft-signed; only the package needed test mode.)
 - Do other MOTOTRBO models (PIDs `1020`-`102D`, repeaters at `102B`) behave the same way? The INF covers the same PID range as Motorola's.
 - Does Radio Management's Device Programmer work the same way? It uses the same discovery library, so probably.
 - Firmware upgrades through a VM USB passthrough: untested, and I wouldn't risk it.
