@@ -3,6 +3,27 @@
 # Creates a local code-signing certificate, signs a catalog for mototrbo_arm64.inf,
 # and installs the INF. The INF only references Microsoft's in-box RNDIS driver.
 $ErrorActionPreference = 'Stop'
+
+$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw 'This script must run in an elevated PowerShell (right-click > Run as administrator).'
+}
+
+# Adds the public certificate to a LocalMachine store. Uses the .NET store API first and
+# falls back to certutil, because Import-Certificate can fail with E_ACCESSDENIED on some
+# systems even when elevated.
+function Add-CertToMachineStore([string]$CerPath, [string]$StoreName) {
+    try {
+        $pub = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($CerPath)
+        $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($StoreName, 'LocalMachine')
+        $store.Open('ReadWrite')
+        try { $store.Add($pub) } finally { $store.Close() }
+    } catch {
+        Write-Host "Store API failed for '$StoreName' ($($_.Exception.Message)); trying certutil."
+        certutil -f -addstore $StoreName $CerPath | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Could not add the certificate to LocalMachine\$StoreName (certutil exit code $LASTEXITCODE)." }
+    }
+}
 $dir = $PSScriptRoot
 $inf = Join-Path $dir 'mototrbo_arm64.inf'
 $cat = Join-Path $dir 'mototrbo_arm64.cat'
@@ -15,8 +36,8 @@ if (-not $cert) {
 }
 $cer = Join-Path $env:TEMP 'r7-local-signing.cer'
 Export-Certificate -Cert $cert -FilePath $cer | Out-Null
-Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+Add-CertToMachineStore $cer 'Root'
+Add-CertToMachineStore $cer 'TrustedPublisher'
 
 if (Test-Path $cat) { Remove-Item $cat }
 New-FileCatalog -Path $inf -CatalogFilePath $cat -CatalogVersion 2.0 | Out-Null
